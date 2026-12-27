@@ -1,3 +1,15 @@
+// Shuffle PI cards into a random order on each page load (Fisher–Yates)
+(() => {
+  const piGrid = document.querySelector('#pis .grid');
+  if (!piGrid) return;
+  const cards = Array.from(piGrid.querySelectorAll(':scope > .card'));
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  cards.forEach(card => piGrid.appendChild(card));
+})();
+
 const publicationList = document.getElementById('publicationList');
 const authorFilter = document.getElementById('authorFilter');
 const zoteroGroupId = '6082964';
