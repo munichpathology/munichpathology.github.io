@@ -13,8 +13,16 @@
 const publicationList = document.getElementById('publicationList');
 const authorFilter = document.getElementById('authorFilter');
 const zoteroGroupId = '6082964';
-const zoteroEndpoint = `https://api.zotero.org/groups/${zoteroGroupId}/items?format=json&limit=100&order=desc&include=data&key=litMX2JPsReNZF2wvaQjnn4Y`;
+const zoteroEndpoint = `https://api.zotero.org/groups/${zoteroGroupId}/items/top?format=json&limit=100&include=data&key=litMX2JPsReNZF2wvaQjnn4Y`;
+const PAGE_SIZE = 12;
 let zoteroItems = [];
+let filteredItems = [];
+let currentPage = 1;
+
+const publicationPagination = document.createElement('nav');
+publicationPagination.className = 'pagination';
+publicationPagination.setAttribute('aria-label', 'Publication pages');
+if (publicationList) publicationList.after(publicationPagination);
 
 const formatAuthors = (creators = []) => {
   const names = creators
@@ -65,27 +73,64 @@ const authorMatches = (item, query) => {
   });
 };
 
-const renderPublications = items => {
-  if (!items.length) {
+const renderPagination = totalPages => {
+  if (totalPages <= 1) {
+    publicationPagination.innerHTML = '';
+    return;
+  }
+
+  const button = (label, page, { disabled = false, current = false, aria } = {}) =>
+    `<button type="button" data-page="${page}"${disabled ? ' disabled' : ''}${current ? ' aria-current="page"' : ''}${aria ? ` aria-label="${aria}"` : ''}>${label}</button>`;
+
+  const pages = Array.from({ length: totalPages }, (_, i) => i + 1)
+    .map(page => button(page, page, { current: page === currentPage, aria: `Page ${page}` }))
+    .join('');
+
+  publicationPagination.innerHTML =
+    button('&lsaquo; Previous', currentPage - 1, { disabled: currentPage === 1, aria: 'Previous page' }) +
+    pages +
+    button('Next &rsaquo;', currentPage + 1, { disabled: currentPage === totalPages, aria: 'Next page' });
+};
+
+const renderPublications = () => {
+  if (!filteredItems.length) {
     publicationList.innerHTML = `
       <article class="publication-item">
         <p>No publications matched that author filter.</p>
       </article>
     `;
+    renderPagination(0);
     return;
   }
 
-  const sortedItems = items
+  const totalPages = Math.ceil(filteredItems.length / PAGE_SIZE);
+  currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+
+  publicationList.innerHTML = filteredItems.slice(start, start + PAGE_SIZE).map(createPublicationHtml).join('');
+  renderPagination(totalPages);
+};
+
+const setPublications = items => {
+  filteredItems = items
     .filter(item => item.data && item.data.title)
     .sort((a, b) => {
       const yearA = parseInt(getPublicationYear(a), 10) || 0;
       const yearB = parseInt(getPublicationYear(b), 10) || 0;
       return yearB - yearA;
-    })
-    .slice(0, 12);
-
-  publicationList.innerHTML = sortedItems.map(createPublicationHtml).join('');
+    });
+  currentPage = 1;
+  renderPublications();
 };
+
+publicationPagination.addEventListener('click', event => {
+  const target = event.target.closest('button[data-page]');
+  if (!target || target.disabled) return;
+  currentPage = Number(target.dataset.page);
+  renderPublications();
+  const top = publicationList.getBoundingClientRect().top;
+  if (top < 0) publicationList.scrollIntoView({ block: 'start' });
+});
 
 const showError = message => {
   publicationList.innerHTML = `
@@ -97,8 +142,7 @@ const showError = message => {
 
 const updateFilter = () => {
   const query = authorFilter.value;
-  const filtered = zoteroItems.filter(item => authorMatches(item, query));
-  renderPublications(filtered);
+  setPublications(zoteroItems.filter(item => authorMatches(item, query)));
 };
 
 if (authorFilter) {
@@ -109,14 +153,22 @@ if (authorFilter) {
   if (!publicationList) return;
 
   try {
-    const response = await fetch(zoteroEndpoint);
-    if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`);
+    // Zotero returns at most 100 items per request: page through the whole library
+    const items = [];
+    let total = Infinity;
+    while (items.length < total) {
+      const response = await fetch(`${zoteroEndpoint}&start=${items.length}`);
+      if (!response.ok) {
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      total = parseInt(response.headers.get('Total-Results'), 10) || 0;
+      const batch = await response.json();
+      if (!batch.length) break;
+      items.push(...batch);
     }
 
-    const items = await response.json();
     zoteroItems = items;
-    renderPublications(items);
+    updateFilter();
   } catch (error) {
     showError(error.message);
   }

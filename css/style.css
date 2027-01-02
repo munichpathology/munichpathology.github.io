@@ -227,6 +227,52 @@ nav a:hover {
   color: #96b6ff;
 }
 
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.pagination:empty {
+  display: none;
+}
+
+.pagination button {
+  min-width: 2.5rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(12, 18, 32, 0.75);
+  color: #dfe5ff;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: rgba(102, 153, 255, 0.5);
+  color: #ffffff;
+}
+
+.pagination button[aria-current="page"] {
+  background: #6d8dff;
+  border-color: #6d8dff;
+  color: #0b111f;
+  font-weight: 600;
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pagination button:focus-visible {
+  outline: 2px solid rgba(102, 153, 255, 0.5);
+  outline-offset: 2px;
+}
+
 .events-list {
   display: grid;
   gap: 1.5rem;
