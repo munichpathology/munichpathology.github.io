@@ -270,12 +270,14 @@ nav a:hover {
 }
 
 .event-photo {
-  margin: 1.4rem 0 0;
+  margin: 0;
+  padding: 0;
 }
 
 .event-photo img {
   display: block;
-  width: 100%;
+  width: 512px;
+  max-width: 100%;
   height: auto;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -285,7 +287,6 @@ nav a:hover {
   margin-top: 0.6rem;
   color: #c8d1ff;
   font-size: 0.9rem;
-  text-align: center;
 }
 
 .detail-item {
